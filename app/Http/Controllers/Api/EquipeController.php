@@ -20,15 +20,28 @@ class EquipeController extends Controller
     {
         $user = $request->user();
 
-        $query = Equipe::where('inserted_by', $user->id)
+        $query = Equipe::with('user')
+            ->where('user_id', $user->id)
             ->where('deleted', false);
 
+        // Recherche par nom
         if ($request->filled('search')) {
             $query->where('nom', 'like', '%' . $request->search . '%');
         }
 
-        $equipes = $query->latest()
-            ->paginate($request->get('per_page', 10));
+        // Filtre par statut
+        if ($request->filled('statut')) {
+            $query->where('statut', $request->statut);
+        }
+
+        // Filtre par état actif
+        if ($request->has('active')) {
+            $query->where('active', $request->boolean('active'));
+        }
+
+        $perPage = min(max((int) $request->get('per_page', 10), 1), 100);
+
+        $equipes = $query->latest()->paginate($perPage);
 
         return response()->json([
             'message' => 'Teams retrieved successfully',
@@ -36,8 +49,31 @@ class EquipeController extends Controller
             'meta' => [
                 'current_page' => $equipes->currentPage(),
                 'last_page' => $equipes->lastPage(),
+                'per_page' => $equipes->perPage(),
                 'total' => $equipes->total(),
             ],
+            'status' => 200,
+        ], 200);
+    }
+
+    /**
+     * Recherche des équipes de l'utilisateur connecté.
+     */
+    public function search(Request $request)
+    {
+        $user = $request->user();
+
+        $equipes = Equipe::with('user')
+            ->where('user_id', $user->id)
+            ->where('deleted', false)
+            ->where('active', true)
+            ->where('nom', 'like', '%' . $request->q . '%')
+            ->limit(20)
+            ->get();
+
+        return response()->json([
+            'message' => 'Teams search results retrieved successfully',
+            'data' => EquipeResource::collection($equipes),
             'status' => 200,
         ], 200);
     }
@@ -47,7 +83,10 @@ class EquipeController extends Controller
      */
     public function show(Request $request, $id)
     {
-        $equipe = Equipe::where('inserted_by', $request->user()->id)
+        $user = $request->user();
+
+        $equipe = Equipe::with('user')
+            ->where('user_id', $user->id)
             ->where('deleted', false)
             ->find($id);
 
@@ -72,15 +111,14 @@ class EquipeController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'nom' => 'required|string|max:255',
-            'code' => 'required|string|max:100|unique:equipes,code',
             'description' => 'nullable|string',
             'statut' => 'nullable|in:active,inactive',
+            'active' => 'nullable|boolean',
             'logo' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
         ], [
             'nom.required' => 'Le nom de l\'équipe est obligatoire.',
-            'code.required' => 'Le code de l\'équipe est obligatoire.',
-            'code.unique' => 'Ce code est déjà utilisé.',
             'statut.in' => 'Le statut sélectionné est invalide.',
+            'active.boolean' => 'La valeur du champ active est invalide.',
             'logo.image' => 'Le logo doit être une image.',
             'logo.mimes' => 'Format de logo non autorisé.',
             'logo.max' => 'Le logo ne doit pas dépasser 2 Mo.',
@@ -96,21 +134,31 @@ class EquipeController extends Controller
 
         $user = $request->user();
 
+        $statut = $request->statut ?? 'active';
+
+        $active = $request->has('active')
+            ? $request->boolean('active')
+            : ($statut === 'active');
+
+        // Enregistrement du logo
+        $logo = null;
+
+        if ($request->hasFile('logo')) {
+            $logo = $request->file('logo')->store('equipes', 'public');
+        }
+
         $equipe = Equipe::create([
+            'user_id' => $user->id,
             'nom' => $request->nom,
-            'code' => $request->code,
             'description' => $request->description,
-            'statut' => $request->statut ?? 'active',
-            'active' => true,
+            'logo' => $logo,
+            'statut' => $statut,
+            'active' => $active,
             'deleted' => false,
             'inserted_by' => $user->id,
         ]);
 
-        if ($request->hasFile('logo')) {
-            $equipe->update([
-                'logo' => $request->file('logo')->store('equipes', 'public'),
-            ]);
-        }
+        $equipe->load('user');
 
         return response()->json([
             'message' => 'Team created successfully',
@@ -126,7 +174,7 @@ class EquipeController extends Controller
     {
         $user = $request->user();
 
-        $equipe = Equipe::where('inserted_by', $user->id)
+        $equipe = Equipe::where('user_id', $user->id)
             ->where('deleted', false)
             ->find($id);
 
@@ -138,22 +186,15 @@ class EquipeController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
-            'nom' => 'required|string|max:255',
-            'code' => [
-                'required',
-                'string',
-                'max:100',
-                Rule::unique('equipes', 'code')->ignore($equipe->id),
-            ],
-            'description' => 'nullable|string',
-            'statut' => 'nullable|in:active,inactive',
-            'active' => 'nullable|boolean',
-            'logo' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'nom' => 'sometimes|required|string|max:255',
+            'description' => 'sometimes|nullable|string',
+            'statut' => 'sometimes|nullable|in:active,inactive',
+            'active' => 'sometimes|boolean',
+            'logo' => 'sometimes|nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
         ], [
             'nom.required' => 'Le nom de l\'équipe est obligatoire.',
-            'code.required' => 'Le code est obligatoire.',
-            'code.unique' => 'Ce code est déjà utilisé.',
-            'statut.in' => 'Le statut est invalide.',
+            'statut.in' => 'Le statut sélectionné est invalide.',
+            'active.boolean' => 'La valeur du champ active est invalide.',
             'logo.image' => 'Le logo doit être une image.',
             'logo.mimes' => 'Format de logo non autorisé.',
             'logo.max' => 'Le logo ne doit pas dépasser 2 Mo.',
@@ -167,24 +208,35 @@ class EquipeController extends Controller
             ], 422);
         }
 
-        $equipe->update([
-            'nom' => $request->nom,
-            'code' => $request->code,
-            'description' => $request->description,
-            'statut' => $request->statut ?? $equipe->statut,
-            'active' => $request->active ?? $equipe->active,
-            'updated_by' => $user->id,
-        ]);
+        $data = $validator->validated();
 
+        // Gestion du statut et du champ active
+        if (array_key_exists('statut', $data) && !array_key_exists('active', $data)) {
+            $data['active'] = $data['statut'] === 'active';
+        }
+
+        if (array_key_exists('active', $data) && !array_key_exists('statut', $data)) {
+            $data['statut'] = $data['active'] ? 'active' : 'inactive';
+        }
+
+        // Gestion du logo
         if ($request->hasFile('logo')) {
+
             if ($equipe->logo) {
                 Storage::disk('public')->delete($equipe->logo);
             }
 
-            $equipe->update([
-                'logo' => $request->file('logo')->store('equipes', 'public'),
-            ]);
+            $data['logo'] = $request->file('logo')->store('equipes', 'public');
+
+        } else {
+            unset($data['logo']);
         }
+
+        $data['updated_by'] = $user->id;
+
+        $equipe->update($data);
+
+        $equipe->load('user');
 
         return response()->json([
             'message' => 'Team updated successfully',
@@ -200,7 +252,7 @@ class EquipeController extends Controller
     {
         $user = $request->user();
 
-        $equipe = Equipe::where('inserted_by', $user->id)
+        $equipe = Equipe::where('user_id', $user->id)
             ->where('deleted', false)
             ->find($id);
 
@@ -214,32 +266,12 @@ class EquipeController extends Controller
         $equipe->update([
             'deleted' => true,
             'active' => false,
+            'statut' => 'inactive',
             'updated_by' => $user->id,
         ]);
 
         return response()->json([
             'message' => 'Team deleted successfully',
-            'status' => 200,
-        ], 200);
-    }
-
-    /**
-     * Recherche des équipes.
-     */
-    public function search(Request $request)
-    {
-        $user = $request->user();
-
-        $query = Equipe::where('inserted_by', $user->id)
-            ->where('deleted', false);
-
-        if ($request->filled('search')) {
-            $query->where('nom', 'like', '%' . $request->search . '%');
-        }
-
-        return response()->json([
-            'message' => 'Teams retrieved successfully',
-            'data' => EquipeResource::collection($query->latest()->get()),
             'status' => 200,
         ], 200);
     }

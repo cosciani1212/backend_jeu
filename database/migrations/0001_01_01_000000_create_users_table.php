@@ -13,12 +13,26 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
+
             $table->string('name');
+            $table->string('prenom');
+
             $table->string('email')->unique();
+            $table->string('telephone')->nullable();
+
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+
+            // Rôle de l'utilisateur
+            $table->foreignId('role_id')
+                ->nullable()
+                ->constrained('roles')
+                ->nullOnDelete();
+
             $table->rememberToken();
+
             $table->timestamps();
+
             $table->boolean('active')->default(true);
             $table->boolean('deleted')->default(false);
         });
@@ -39,9 +53,6 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('users');

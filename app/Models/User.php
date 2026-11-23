@@ -50,11 +50,6 @@ class User extends Authenticatable
         return $this->belongsTo(Role::class);
     }
 
-    public function structure(): BelongsTo
-    {
-        return $this->belongsTo(Structure::class);
-    }
-
     public function structures(): HasMany
     {
         return $this->hasMany(Structure::class);

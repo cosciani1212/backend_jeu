@@ -57,4 +57,22 @@ class Jeu extends Model
     {
         return $this->belongsTo(Evenement::class, 'evenement_id');
     }
+    public function criteres(): HasMany
+    {
+        return $this->hasMany(Critere::class, 'jeu_id');
+    }
+    /**
+        * Un jeu possède plusieurs étapes.
+     */
+    public function etapes(): HasMany
+    {
+        return $this->hasMany(Etape::class, 'jeu_id');
+    }
+    /**
+ * Un jeu peut recevoir plusieurs inscriptions.
+ */
+public function inscriptions(): HasMany
+{
+    return $this->hasMany(Inscription::class, 'jeu_id');
+}
 }

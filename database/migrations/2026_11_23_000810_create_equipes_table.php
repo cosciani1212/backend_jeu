@@ -11,15 +11,22 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('juries', function (Blueprint $table) {
+        Schema::create('equipes', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('evenement_id')->constrained('evenements')->cascadeOnDelete();
+
+            $table->foreignId('user_id')->constrained('users');
+
             $table->string('nom');
-            $table->string('contact');
+            $table->text('description')->nullable();
+            $table->string('logo')->nullable();
+            $table->string('statut')->default('en_attente');
+
             $table->boolean('active')->default(true);
             $table->boolean('deleted')->default(false);
+
             $table->foreignId('inserted_by')->constrained('users');
             $table->foreignId('updated_by')->nullable()->constrained('users');
+
             $table->timestamps();
         });
     }
@@ -29,6 +36,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('juries');
+        Schema::dropIfExists('equipes');
     }
 };

@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Database\Migrations\Migration;
@@ -11,20 +12,28 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('equipes', function (Blueprint $table) {
+        Schema::create('criteres', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+
+            $table->foreignId('jeu_id')
+                ->constrained('jeus')
+                ->cascadeOnDelete();
+
             $table->string('nom');
-            $table->string('code')->unique();
             $table->text('description')->nullable();
-            $table->string('logo')->nullable();
-            $table->string('statut')->default('active');
-            $table->timestamps();
+            $table->decimal('coefficient', 8, 2)->default(1);
+
             $table->boolean('active')->default(true);
             $table->boolean('deleted')->default(false);
-            $table->foreignId('inserted_by')->constrained('users');
-            $table->foreignId('updated_by')->nullable()->constrained('users');
 
+            $table->foreignId('inserted_by')
+                ->constrained('users');
+
+            $table->foreignId('updated_by')
+                ->nullable()
+                ->constrained('users');
+
+            $table->timestamps();
         });
     }
 
@@ -33,6 +42,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('equipes');
+        Schema::dropIfExists('criteres');
     }
 };

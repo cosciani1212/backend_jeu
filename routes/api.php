@@ -11,6 +11,15 @@ use App\Http\Controllers\Api\EquipeController;
 use App\Http\Controllers\Api\EvenementController;
 use App\Http\Controllers\Api\JuryController;
 use App\Http\Controllers\Api\JeuController;
+use App\Http\Controllers\Api\CritereController;
+use App\Http\Controllers\Api\EtapeController;
+use App\Http\Controllers\Api\JoueurController;
+use App\Http\Controllers\Api\GroupeController;
+use App\Http\Controllers\Api\EquipeGroupeController;
+use App\Http\Controllers\Api\InscriptionController;
+use App\Http\Controllers\Api\PaiementController;
+use App\Http\Controllers\Api\BattleController;
+use App\Http\Controllers\Api\NoteController;
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -47,14 +56,49 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('jeus/search', [JeuController::class, 'search']);
     Route::apiResource('jeus', JeuController::class);
 
+    //CRITERES
+    Route::get('criteres/search', [CritereController::class, 'search']);
+    Route::apiResource('criteres', CritereController::class);
+
+    // ETAPES
+    Route::get('etapes/search', [EtapeController::class, 'search']);
+    Route::apiResource('etapes', EtapeController::class);
 
     // EQUIPES
     Route::get('equipes/search', [EquipeController::class, 'search']);
     Route::apiResource('equipes', EquipeController::class);
 
+    // JOUEURS
+    Route::get('joueurs/search', [JoueurController::class, 'search']);
+    Route::apiResource('joueurs', JoueurController::class);
+
+    //GROUPES
+    Route::get('groupes/search', [GroupeController::class, 'search']);
+    Route::apiResource('groupes', GroupeController::class);
+
+    //EQUIPE-GROUPE
+    Route::get('equipe-groupes/search', [EquipeGroupeController::class, 'search']);
+    Route::apiResource('equipe-groupes', EquipeGroupeController::class);
+
     // EVENEMENTS
     Route::get('evenements/search', [EvenementController::class, 'search']);
     Route::apiResource('evenements', EvenementController::class);
+
+    //INSCRIPTIONS
+    Route::get('inscriptions/search', [InscriptionController::class, 'search']);
+    Route::apiResource('inscriptions', InscriptionController::class);
+
+    // PAIEMENTS
+    Route::get('paiements/search', [PaiementController::class, 'search']);
+    Route::apiResource('paiements', PaiementController::class);
+
+    // BATTLES
+    Route::get('battles/search', [BattleController::class, 'search']);
+    Route::apiResource('battles', BattleController::class);
+
+    //NOTES
+    Route::get('notes/search', [NoteController::class, 'search']);
+    Route::apiResource('notes', NoteController::class);
 
     // JURYS
     Route::get('jurys/search', [JuryController::class, 'search']);

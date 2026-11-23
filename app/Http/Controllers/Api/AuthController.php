@@ -42,7 +42,7 @@ class AuthController extends Controller
     }
 
 
-// INSCRIPTION UTILISATEUR ET CREATION DE STRUCTURE
+/// INSCRIPTION UTILISATEUR ET CREATION DE STRUCTURE
 public function registerStructure(Request $request)
 {
     // 1. Validation des données
@@ -82,7 +82,6 @@ public function registerStructure(Request $request)
                 'telephone' => $request->telephone,
                 'password' => $request->password,
                 'role_id' => null,
-                'structure_id' => null,
             ]);
 
             // 3. Création de la structure
@@ -99,22 +98,17 @@ public function registerStructure(Request $request)
                 'inserted_by' => $user->id,
             ]);
 
-            // 4. Association de la structure à l'utilisateur
-            $user->update([
-                'structure_id' => $structure->id,
-            ]);
-
-            // 5. Génération du token
+            // 4. Génération du token
             $token = $user->createToken('auth_token')->plainTextToken;
 
             return [
-                'user' => $user,
+                'user' => $user->fresh(),
                 'structure' => $structure,
                 'token' => $token,
             ];
         });
 
-        // 6. Réponse JSON
+        // 5. Réponse JSON
         return response()->json([
             'message' => 'Inscription et création de la structure réussies',
             'user' => $resultat['user'],
@@ -130,7 +124,6 @@ public function registerStructure(Request $request)
         ], 500);
     }
 }
-
 
     // DECONNEXION
     public function logout(Request $request)
