@@ -125,7 +125,7 @@ class EtapeController extends Controller
             'numero_ordre' => 'required|integer|min:1',
             'type_etape' => 'nullable|string|max:255',
             'date_debut' => 'nullable|date',
-            'date_fin' => 'nullable|date|after_or_equal:date_debut',
+            'date_debut' => 'nullable|date|after_or_equal:date_debut',
             'statut' => 'nullable|string|max:50',
             'active' => 'nullable|boolean',
         ], [

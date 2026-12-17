@@ -70,6 +70,55 @@ class BattleController extends Controller
         ], 200);
     }
 
+
+    /**
+ * Liste publique des battles (accessible sans authentification).
+ */
+public function publicIndex(Request $request)
+{
+    $query = Battle::with([
+        'jeu',
+        'etape',
+        'joueur1',
+        'joueur2',
+        'equipe1',
+        'equipe2',
+    ])
+        ->where('deleted', false)
+        ->where('active', true);
+
+    // On ne montre que les battles publiées ou en cours (pas les brouillons)
+    // À adapter selon ta logique métier
+    $query->whereIn('statut', ['en_attente', 'en_cours', 'terminee']);
+
+    if ($request->has('jeu_id')) {
+        $query->where('jeu_id', $request->jeu_id);
+    }
+    if ($request->has('etape_id')) {
+        $query->where('etape_id', $request->etape_id);
+    }
+    if ($request->has('type')) {
+        $query->where('type', $request->type);
+    }
+    if ($request->has('statut')) {
+        $query->where('statut', $request->statut);
+    }
+
+    $perPage = min(max((int) $request->input('per_page', 10), 1), 100);
+    $battles = $query->latest()->paginate($perPage);
+
+    return response()->json([
+        'message' => 'Liste publique des battles récupérée avec succès.',
+        'data' => BattleResource::collection($battles->items()),
+        'meta' => [
+            'current_page' => $battles->currentPage(),
+            'last_page' => $battles->lastPage(),
+            'per_page' => $battles->perPage(),
+            'total' => $battles->total(),
+        ],
+        'status' => 200,
+    ], 200);
+}
     /**
      * Afficher une battle.
      */

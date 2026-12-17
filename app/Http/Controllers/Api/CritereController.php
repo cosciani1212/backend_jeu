@@ -5,21 +5,21 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Http\Resources\CritereResource;
 use App\Models\Critere;
-use App\Models\Jeu;
+use App\Models\Etape;
 use Illuminate\Support\Facades\Validator;
 
 class CritereController extends Controller
 {
     /**
-     * Liste des critères des jeux du user connecté.
+     * Liste des critères des étapes des jeux du user connecté.
      */
     public function index(Request $request)
     {
         $user = $request->user();
 
-        $query = Critere::with('jeu')
+        $query = Critere::with('etape.jeu')
             ->where('deleted', false)
-            ->whereHas('jeu', function ($q) use ($user) {
+            ->whereHas('etape.jeu', function ($q) use ($user) {
                 $q->where('user_id', $user->id)
                   ->where('deleted', false);
             });
@@ -28,8 +28,8 @@ class CritereController extends Controller
             $query->where('nom', 'like', '%' . $request->search . '%');
         }
 
-        if ($request->filled('jeu_id')) {
-            $query->where('jeu_id', $request->jeu_id);
+        if ($request->filled('etape_id')) {
+            $query->where('etape_id', $request->etape_id);
         }
 
         $criteres = $query->orderBy('id', 'desc')
@@ -47,15 +47,15 @@ class CritereController extends Controller
     }
 
     /**
-     * Afficher un critère appartenant à un jeu du user connecté.
+     * Afficher un critère appartenant à une étape d'un jeu du user connecté.
      */
     public function show(Request $request, $id)
     {
         $user = $request->user();
 
-        $critere = Critere::with('jeu')
+        $critere = Critere::with('etape.jeu')
             ->where('deleted', false)
-            ->whereHas('jeu', function ($q) use ($user) {
+            ->whereHas('etape.jeu', function ($q) use ($user) {
                 $q->where('user_id', $user->id)
                   ->where('deleted', false);
             })
@@ -75,20 +75,20 @@ class CritereController extends Controller
     }
 
     /**
-     * Créer un critère pour un jeu du user connecté.
+     * Créer un critère pour une étape d'un jeu du user connecté.
      */
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'jeu_id' => 'required|integer|exists:jeus,id',
+            'etape_id' => 'required|integer|exists:etapes,id',
             'nom' => 'required|string|max:255',
             'description' => 'nullable|string',
             'coefficient' => 'nullable|numeric|min:0',
             'active' => 'nullable|boolean',
         ], [
-            'jeu_id.required' => 'Le jeu est obligatoire.',
-            'jeu_id.integer' => 'L\'identifiant du jeu doit être un entier.',
-            'jeu_id.exists' => 'Le jeu sélectionné n\'existe pas.',
+            'etape_id.required' => 'L\'étape est obligatoire.',
+            'etape_id.integer' => 'L\'identifiant de l\'étape doit être un entier.',
+            'etape_id.exists' => 'L\'étape sélectionnée n\'existe pas.',
 
             'nom.required' => 'Le nom du critère est obligatoire.',
             'nom.string' => 'Le nom doit être une chaîne de caractères.',
@@ -112,20 +112,23 @@ class CritereController extends Controller
 
         $user = $request->user();
 
-        // Vérifier que le jeu appartient au user connecté.
-        $jeu = Jeu::where('user_id', $user->id)
-            ->where('deleted', false)
-            ->find($request->jeu_id);
+        // Vérifier que l'étape appartient à un jeu du user connecté.
+        $etape = Etape::where('deleted', false)
+            ->whereHas('jeu', function ($q) use ($user) {
+                $q->where('user_id', $user->id)
+                  ->where('deleted', false);
+            })
+            ->find($request->etape_id);
 
-        if (!$jeu) {
+        if (!$etape) {
             return response()->json([
-                'message' => 'Jeu introuvable ou vous n\'êtes pas autorisé à l\'utiliser.',
+                'message' => 'Étape introuvable ou vous n\'êtes pas autorisé à l\'utiliser.',
                 'status' => 403,
             ], 403);
         }
 
         $critere = Critere::create([
-            'jeu_id' => $jeu->id,
+            'etape_id' => $etape->id,
             'nom' => $request->nom,
             'description' => $request->description,
             'coefficient' => $request->coefficient ?? 1,
@@ -136,7 +139,7 @@ class CritereController extends Controller
 
         return response()->json([
             'message' => 'Critère créé avec succès.',
-            'data' => new CritereResource($critere->load('jeu')),
+            'data' => new CritereResource($critere->load('etape.jeu')),
             'status' => 201,
         ], 201);
     }
@@ -148,9 +151,9 @@ class CritereController extends Controller
     {
         $user = $request->user();
 
-        // Vérifier que le critère appartient à un jeu du user connecté.
+        // Vérifier que le critère appartient à une étape d'un jeu du user connecté.
         $critere = Critere::where('deleted', false)
-            ->whereHas('jeu', function ($q) use ($user) {
+            ->whereHas('etape.jeu', function ($q) use ($user) {
                 $q->where('user_id', $user->id)
                   ->where('deleted', false);
             })
@@ -164,15 +167,15 @@ class CritereController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
-            'jeu_id' => 'sometimes|required|integer|exists:jeus,id',
+            'etape_id' => 'sometimes|required|integer|exists:etapes,id',
             'nom' => 'required|string|max:255',
             'description' => 'nullable|string',
             'coefficient' => 'nullable|numeric|min:0',
             'active' => 'nullable|boolean',
         ], [
-            'jeu_id.required' => 'Le jeu est obligatoire.',
-            'jeu_id.integer' => 'L\'identifiant du jeu doit être un entier.',
-            'jeu_id.exists' => 'Le jeu sélectionné n\'existe pas.',
+            'etape_id.required' => 'L\'étape est obligatoire.',
+            'etape_id.integer' => 'L\'identifiant de l\'étape doit être un entier.',
+            'etape_id.exists' => 'L\'étape sélectionnée n\'existe pas.',
 
             'nom.required' => 'Le nom du critère est obligatoire.',
             'nom.string' => 'Le nom doit être une chaîne de caractères.',
@@ -194,22 +197,25 @@ class CritereController extends Controller
             ], 422);
         }
 
-        // Si un nouveau jeu est envoyé, vérifier qu'il appartient au user.
-        if ($request->filled('jeu_id')) {
-            $jeu = Jeu::where('user_id', $user->id)
-                ->where('deleted', false)
-                ->find($request->jeu_id);
+        // Si une nouvelle étape est envoyée, vérifier qu'elle appartient à un jeu du user.
+        if ($request->filled('etape_id')) {
+            $etape = Etape::where('deleted', false)
+                ->whereHas('jeu', function ($q) use ($user) {
+                    $q->where('user_id', $user->id)
+                      ->where('deleted', false);
+                })
+                ->find($request->etape_id);
 
-            if (!$jeu) {
+            if (!$etape) {
                 return response()->json([
-                    'message' => 'Jeu introuvable ou vous n\'êtes pas autorisé à l\'utiliser.',
+                    'message' => 'Étape introuvable ou vous n\'êtes pas autorisé à l\'utiliser.',
                     'status' => 403,
                 ], 403);
             }
         }
 
         $critere->update([
-            'jeu_id' => $request->jeu_id ?? $critere->jeu_id,
+            'etape_id' => $request->etape_id ?? $critere->etape_id,
             'nom' => $request->nom,
             'description' => $request->description,
             'coefficient' => $request->coefficient ?? $critere->coefficient,
@@ -219,7 +225,7 @@ class CritereController extends Controller
 
         return response()->json([
             'message' => 'Critère modifié avec succès.',
-            'data' => new CritereResource($critere->load('jeu')),
+            'data' => new CritereResource($critere->load('etape.jeu')),
             'status' => 200,
         ], 200);
     }
@@ -232,7 +238,7 @@ class CritereController extends Controller
         $user = $request->user();
 
         $critere = Critere::where('deleted', false)
-            ->whereHas('jeu', function ($q) use ($user) {
+            ->whereHas('etape.jeu', function ($q) use ($user) {
                 $q->where('user_id', $user->id)
                   ->where('deleted', false);
             })
@@ -258,15 +264,15 @@ class CritereController extends Controller
     }
 
     /**
-     * Recherche des critères des jeux du user connecté.
+     * Recherche des critères des étapes des jeux du user connecté.
      */
     public function search(Request $request)
     {
         $user = $request->user();
 
-        $query = Critere::with('jeu')
+        $query = Critere::with('etape.jeu')
             ->where('deleted', false)
-            ->whereHas('jeu', function ($q) use ($user) {
+            ->whereHas('etape.jeu', function ($q) use ($user) {
                 $q->where('user_id', $user->id)
                   ->where('deleted', false);
             });
@@ -275,8 +281,8 @@ class CritereController extends Controller
             $query->where('nom', 'like', '%' . $request->search . '%');
         }
 
-        if ($request->filled('jeu_id')) {
-            $query->where('jeu_id', $request->jeu_id);
+        if ($request->filled('etape_id')) {
+            $query->where('etape_id', $request->etape_id);
         }
 
         $criteres = $query->orderBy('id', 'desc')->get();

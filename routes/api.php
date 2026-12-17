@@ -25,6 +25,7 @@ Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
 
+Route::get('/public/battles', [BattleController::class, 'publicIndex']);
 
 // AUTHENTIFICATION
 Route::post('login', [AuthController::class, 'login']);
@@ -104,3 +105,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('jurys/search', [JuryController::class, 'search']);
     Route::apiResource('jurys', JuryController::class);
 });
+
+

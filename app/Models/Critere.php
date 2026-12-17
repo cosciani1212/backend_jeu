@@ -30,10 +30,10 @@ class Critere extends Model
      /**
      * Un critère appartient à un jeu.
      */
-    public function jeu(): BelongsTo
-    {
-        return $this->belongsTo(Jeu::class, 'jeu_id');
-    }
+   public function etape()
+{
+    return $this->belongsTo(Etape::class);
+}
     /**
      * Utilisateur ayant créé le critère.
      */
