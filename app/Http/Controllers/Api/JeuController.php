@@ -102,7 +102,7 @@ class JeuController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'categorie_id' => 'required|exists:categories,id',
-            'evenement_id'=>'required|exists:evenements,id',
+            'evenement_id' => 'required|exists:evenements,id',
             'nom' => 'required|string|max:255',
             'description' => 'nullable|string',
             'image' => 'nullable|string|max:255',
@@ -146,18 +146,22 @@ class JeuController extends Controller
             ], 403);
         }
 
-        // 3. Vérifier que la catégorie appartient à l'utilisateur
+        // 3. Vérifier que la catégorie est globale ou appartient à l'utilisateur
         $categorie = Categorie::where('id', $request->categorie_id)
-            ->where('user_id', $request->user()->id)
             ->where('deleted', false)
+            ->where(function ($query) use ($request) {
+                $query->whereNull('user_id')
+                    ->orWhere('user_id', $request->user()->id);
+            })
             ->first();
 
         if (!$categorie) {
             return response()->json([
-                'message' => 'Cette catégorie ne vous appartient pas ou n\'existe pas.',
+                'message' => 'Cette catégorie n\'est pas accessible ou n\'existe pas.',
                 'status' => 403,
             ], 403);
         }
+
 
 
         $jeu = Jeu::create([
@@ -206,7 +210,7 @@ class JeuController extends Controller
 
         $validator = Validator::make($request->all(), [
             'categorie_id' => 'sometimes|required|exists:categories,id',
-            'evenement_id'=>'sometimes|required|exists:evenements,id',
+            'evenement_id' => 'sometimes|required|exists:evenements,id',
             'nom' => 'sometimes|required|string|max:255',
             'description' => 'nullable|string',
             'image' => 'nullable|string|max:255',
@@ -229,16 +233,19 @@ class JeuController extends Controller
             ], 422);
         }
 
-        // Vérifier que la catégorie appartient à l'utilisateur
+        // Vérifier que la catégorie est globale ou appartient à l'utilisateur
         if ($request->filled('categorie_id')) {
             $categorie = Categorie::where('id', $request->categorie_id)
-                ->where('user_id', $request->user()->id)
-               ->where('deleted', false)
+                ->where('deleted', false)
+                ->where(function ($query) use ($request) {
+                    $query->whereNull('user_id')
+                        ->orWhere('user_id', $request->user()->id);
+                })
                 ->first();
-        
+
             if (!$categorie) {
                 return response()->json([
-                    'message' => 'Cette catégorie ne vous appartient pas ou n\'existe pas.',
+                    'message' => 'Cette catégorie n\'est pas accessible ou n\'existe pas.',
                     'status' => 403,
                 ], 403);
             }
@@ -246,11 +253,11 @@ class JeuController extends Controller
 
         // Vérifier que l'événement appartient à l'utilisateur
         if ($request->filled('evenement_id')) {
-           $evenement = \App\Models\Evenement::where('id', $request->evenement_id)
-               ->where('user_id', $request->user()->id)
-               ->where('deleted', false)
-               ->first();
-        
+            $evenement = \App\Models\Evenement::where('id', $request->evenement_id)
+                ->where('user_id', $request->user()->id)
+                ->where('deleted', false)
+                ->first();
+
             if (!$evenement) {
                 return response()->json([
                     'message' => 'Cet événement ne vous appartient pas ou n\'existe pas.',

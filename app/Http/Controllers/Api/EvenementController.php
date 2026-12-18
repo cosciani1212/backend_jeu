@@ -68,6 +68,7 @@ class EvenementController extends Controller
         ], 200);
     }
 
+
     /**
      * Créer un événement.
      */
@@ -75,8 +76,22 @@ class EvenementController extends Controller
     {
         $user = $request->user();
 
+        // 1. Récupérer automatiquement la structure du responsable
+        $structure = \App\Models\Structure::where('user_id', $user->id)
+            ->where('deleted', false)
+            ->where('active', true)
+            ->first();
+
+        // 2. Vérifier que le responsable possède une structure active
+        if (!$structure) {
+            return response()->json([
+                'message' => 'Vous ne possédez aucune structure active. Impossible de créer un événement.',
+                'status' => 403,
+            ], 403);
+        }
+
+        // 3. Valider les informations de l'événement
         $validator = Validator::make($request->all(), [
-            'structure_id' => 'required|exists:structures,id',
             'titre' => 'required|string|max:255',
             'description' => 'nullable|string',
             'lieu' => 'required|string|max:255',
@@ -85,8 +100,6 @@ class EvenementController extends Controller
             'statut' => 'nullable|in:en_attente,publie,termine,annule',
             'active' => 'nullable|boolean',
         ], [
-            'structure_id.required' => 'La structure est obligatoire.',
-            'structure_id.exists' => 'La structure sélectionnée est invalide.',
             'titre.required' => 'Le titre est obligatoire.',
             'lieu.required' => 'Le lieu est obligatoire.',
             'date_debut.required' => 'La date de début est obligatoire.',
@@ -97,22 +110,6 @@ class EvenementController extends Controller
             'active.boolean' => 'Le champ actif doit être un booléen.',
         ]);
 
-        $validator->after(function ($validator) use ($request, $user) {
-            if ($request->filled('structure_id')) {
-                $structureExiste = $user->structures()
-                    ->where('id', $request->structure_id)
-                    ->where('deleted', false)
-                    ->exists();
-
-                if (!$structureExiste) {
-                    $validator->errors()->add(
-                        'structure_id',
-                        'Cette structure ne vous appartient pas.'
-                    );
-                }
-            }
-        });
-
         if ($validator->fails()) {
             return response()->json([
                 'message' => 'Les données envoyées ne sont pas valides.',
@@ -121,9 +118,10 @@ class EvenementController extends Controller
             ], 422);
         }
 
+        // 4. Créer automatiquement l'événement avec la structure du responsable
         $evenement = Evenement::create([
             'user_id' => $user->id,
-            'structure_id' => $request->structure_id,
+            'structure_id' => $structure->id,
             'titre' => $request->titre,
             'description' => $request->description,
             'lieu' => $request->lieu,
@@ -143,6 +141,7 @@ class EvenementController extends Controller
             'status' => 201,
         ], 201);
     }
+
 
     /**
      * Modifier un événement.
