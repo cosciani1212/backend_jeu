@@ -134,11 +134,17 @@ class EquipeController extends Controller
 
         $user = $request->user();
 
-        $statut = $request->statut ?? 'active';
+        // Vérifier si le responsable possède déjà une équipe
+        if (Equipe::where('user_id', $user->id)->exists()) {
+            return response()->json([
+                'message' => 'Vous possédez déjà une équipe. Vous ne pouvez pas en créer une deuxième.',
+                'status' => 409,
+            ], 409);
+        }
 
-        $active = $request->has('active')
-            ? $request->boolean('active')
-            : ($statut === 'active');
+        $statut = 'active';
+
+        $active = true;
 
         // Enregistrement du logo
         $logo = null;
@@ -188,12 +194,10 @@ class EquipeController extends Controller
         $validator = Validator::make($request->all(), [
             'nom' => 'sometimes|required|string|max:255',
             'description' => 'sometimes|nullable|string',
-            'statut' => 'sometimes|nullable|in:active,inactive',
             'active' => 'sometimes|boolean',
             'logo' => 'sometimes|nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
         ], [
             'nom.required' => 'Le nom de l\'équipe est obligatoire.',
-            'statut.in' => 'Le statut sélectionné est invalide.',
             'active.boolean' => 'La valeur du champ active est invalide.',
             'logo.image' => 'Le logo doit être une image.',
             'logo.mimes' => 'Format de logo non autorisé.',
@@ -210,15 +214,6 @@ class EquipeController extends Controller
 
         $data = $validator->validated();
 
-        // Gestion du statut et du champ active
-        if (array_key_exists('statut', $data) && !array_key_exists('active', $data)) {
-            $data['active'] = $data['statut'] === 'active';
-        }
-
-        if (array_key_exists('active', $data) && !array_key_exists('statut', $data)) {
-            $data['statut'] = $data['active'] ? 'active' : 'inactive';
-        }
-
         // Gestion du logo
         if ($request->hasFile('logo')) {
 
@@ -227,7 +222,6 @@ class EquipeController extends Controller
             }
 
             $data['logo'] = $request->file('logo')->store('equipes', 'public');
-
         } else {
             unset($data['logo']);
         }
@@ -276,4 +270,3 @@ class EquipeController extends Controller
         ], 200);
     }
 }
-

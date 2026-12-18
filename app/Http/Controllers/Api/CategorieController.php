@@ -19,7 +19,10 @@ class CategorieController extends Controller
         $user = $request->user();
 
         $query = Categorie::where('deleted', false)
-            ->where('inserted_by', $user->id);
+            ->where(function ($query) use ($user) {
+                $query->where('is_global', true)
+                    ->orWhere('inserted_by', $user->id);
+            });
 
         if ($request->filled('search')) {
             $query->where('nom', 'like', '%' . $request->search . '%');
@@ -45,8 +48,13 @@ class CategorieController extends Controller
      */
     public function show(Request $request, $id)
     {
-        $categorie = Categorie::where('inserted_by', $request->user()->id)
-            ->where('deleted', false)
+        $user = $request->user();
+
+        $categorie = Categorie::where('deleted', false)
+            ->where(function ($query) use ($user) {
+                $query->where('is_global', true)
+                    ->orWhere('inserted_by', $user->id);
+            })
             ->find($id);
 
         if (!$categorie) {
@@ -99,6 +107,7 @@ class CategorieController extends Controller
             'description' => $request->description,
             'active' => $request->active ?? true,
             'deleted' => false,
+            'is_global' => false,
             'inserted_by' => $user->id,
         ]);
 
@@ -124,13 +133,14 @@ class CategorieController extends Controller
     {
         $user = $request->user();
 
-        $categorie = Categorie::where('inserted_by', $user->id)
+        $categorie = Categorie::where('is_global', false)
+            ->where('inserted_by', $user->id)
             ->where('deleted', false)
             ->find($id);
 
         if (!$categorie) {
             return response()->json([
-                'message' => 'Category not found',
+                'message' => 'Category not found or modification not allowed.',
                 'status' => 404,
             ], 404);
         }
@@ -189,13 +199,14 @@ class CategorieController extends Controller
     {
         $user = $request->user();
 
-        $categorie = Categorie::where('inserted_by', $user->id)
+        $categorie = Categorie::where('is_global', false)
+            ->where('inserted_by', $user->id)
             ->where('deleted', false)
             ->find($id);
 
         if (!$categorie) {
             return response()->json([
-                'message' => 'Category not found',
+                'message' => 'Category not found or deletion not allowed.',
                 'status' => 404,
             ], 404);
         }
@@ -226,8 +237,11 @@ class CategorieController extends Controller
     {
         $user = $request->user();
 
-        $query = Categorie::where('inserted_by', $user->id)
-            ->where('deleted', false);
+        $query = Categorie::where('deleted', false)
+            ->where(function ($query) use ($user) {
+                $query->where('is_global', true)
+                    ->orWhere('inserted_by', $user->id);
+            });
 
         if ($request->filled('search')) {
             $query->where('nom', 'like', '%' . $request->search . '%');

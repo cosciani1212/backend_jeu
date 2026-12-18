@@ -32,6 +32,19 @@ Route::post('login', [AuthController::class, 'login']);
 
 Route::post('/register-structure', [AuthController::class, 'registerStructure']);
 
+Route::post('/register-equipe', [AuthController::class, 'registerEquipe']);
+
+Route::post(
+    '/email/resend',
+    [AuthController::class, 'resendVerificationEmail']
+)->middleware('throttle:3,1');
+
+Route::get(
+    '/email/verify/{id}/{hash}',
+    [AuthController::class, 'verifyEmail']
+)->middleware(['signed', 'throttle:6,1'])
+    ->name('verification.verify');
+
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('logout', [AuthController::class, 'logout']);
 
@@ -53,7 +66,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('categories/search', [CategorieController::class, 'search']);
     Route::apiResource('categories', CategorieController::class);
 
-        // JEUS
+    // JEUS
     Route::get('jeus/search', [JeuController::class, 'search']);
     Route::apiResource('jeus', JeuController::class);
 
@@ -105,5 +118,3 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('jurys/search', [JuryController::class, 'search']);
     Route::apiResource('jurys', JuryController::class);
 });
-
-

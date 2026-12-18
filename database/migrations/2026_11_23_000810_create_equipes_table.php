@@ -14,12 +14,12 @@ return new class extends Migration
         Schema::create('equipes', function (Blueprint $table) {
             $table->id();
 
-            $table->foreignId('user_id')->constrained('users');
+            $table->foreignId('user_id')->unique()->constrained('users');
 
             $table->string('nom');
             $table->text('description')->nullable();
             $table->string('logo')->nullable();
-            $table->string('statut')->default('en_attente');
+            $table->string('statut')->default('active');
 
             $table->boolean('active')->default(true);
             $table->boolean('deleted')->default(false);

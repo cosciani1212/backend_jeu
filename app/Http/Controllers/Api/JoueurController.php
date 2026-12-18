@@ -6,21 +6,23 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Http\Resources\JoueurResource;
 use App\Models\Joueur;
-use App\Models\Equipe;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Storage;
 
 class JoueurController extends Controller
 {
     /**
-     * Liste des joueurs de l'organisateur connecté.
+     * Liste des joueurs du responsable d'équipe connecté.
      */
     public function index(Request $request)
     {
         $user = $request->user();
 
         $query = Joueur::with('equipe')
-            ->where('inserted_by', $user->id)
+            ->whereHas('equipe', function ($q) use ($user) {
+                $q->where('user_id', $user->id)
+                    ->where('deleted', false);
+            })
             ->where('deleted', false);
 
         if ($request->filled('search')) {
@@ -63,7 +65,10 @@ class JoueurController extends Controller
         $user = $request->user();
 
         $query = Joueur::with('equipe')
-            ->where('inserted_by', $user->id)
+            ->whereHas('equipe', function ($q) use ($user) {
+                $q->where('user_id', $user->id)
+                    ->where('deleted', false);
+            })
             ->where('deleted', false)
             ->where('active', true);
 
@@ -89,7 +94,10 @@ class JoueurController extends Controller
     public function show(Request $request, $id)
     {
         $joueur = Joueur::with('equipe')
-            ->where('inserted_by', $request->user()->id)
+            ->whereHas('equipe', function ($q) use ($request) {
+                $q->where('user_id', $request->user()->id)
+                    ->where('deleted', false);
+            })
             ->where('deleted', false)
             ->find($id);
 
@@ -113,7 +121,6 @@ class JoueurController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'equipe_id' => 'required|exists:equipes,id',
             'nom' => 'required|string|max:255',
             'prenom' => 'required|string|max:255',
             'date_naissance' => 'nullable|date',
@@ -123,8 +130,6 @@ class JoueurController extends Controller
             'date_inscription' => 'nullable|date',
             'active' => 'nullable|boolean',
         ], [
-            'equipe_id.required' => 'L\'équipe est obligatoire.',
-            'equipe_id.exists' => 'L\'équipe sélectionnée n\'existe pas.',
             'nom.required' => 'Le nom du joueur est obligatoire.',
             'prenom.required' => 'Le prénom du joueur est obligatoire.',
             'sexe.in' => 'Le sexe sélectionné est invalide.',
@@ -145,15 +150,15 @@ class JoueurController extends Controller
         $user = $request->user();
         $data = $validator->validated();
 
-        // Vérifier que l'équipe appartient à l'organisateur connecté.
-        $equipe = Equipe::where('user_id', $user->id)
+        // Récupérer automatiquement l'équipe du responsable
+        $equipe = $user->equipe()
             ->where('deleted', false)
             ->where('active', true)
-            ->find($data['equipe_id']);
+            ->first();
 
         if (!$equipe) {
             return response()->json([
-                'message' => 'Team not found or inactive.',
+                'message' => 'Vous ne possédez aucune équipe active.',
                 'status' => 404,
             ], 404);
         }
@@ -165,7 +170,7 @@ class JoueurController extends Controller
         }
 
         $joueur = Joueur::create([
-            'equipe_id' => $data['equipe_id'],
+            'equipe_id' => $equipe->id,
             'nom' => $data['nom'],
             'prenom' => $data['prenom'],
             'date_naissance' => $data['date_naissance'] ?? null,
@@ -194,7 +199,10 @@ class JoueurController extends Controller
     {
         $user = $request->user();
 
-        $joueur = Joueur::where('inserted_by', $user->id)
+        $joueur = Joueur::whereHas('equipe', function ($q) use ($user) {
+            $q->where('user_id', $user->id)
+                ->where('deleted', false);
+        })
             ->where('deleted', false)
             ->find($id);
 
@@ -206,7 +214,6 @@ class JoueurController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
-            'equipe_id' => 'sometimes|required|exists:equipes,id',
             'nom' => 'sometimes|required|string|max:255',
             'prenom' => 'sometimes|required|string|max:255',
             'date_naissance' => 'sometimes|nullable|date',
@@ -216,8 +223,6 @@ class JoueurController extends Controller
             'date_inscription' => 'sometimes|nullable|date',
             'active' => 'sometimes|boolean',
         ], [
-            'equipe_id.exists' => 'L\'équipe sélectionnée n\'existe pas.',
-            'nom.required' => 'Le nom du joueur est obligatoire.',
             'prenom.required' => 'Le prénom du joueur est obligatoire.',
             'sexe.in' => 'Le sexe sélectionné est invalide.',
             'photo.image' => 'La photo doit être une image.',
@@ -234,21 +239,6 @@ class JoueurController extends Controller
         }
 
         $data = $validator->validated();
-
-        // Si l'équipe change, vérifier qu'elle appartient à l'organisateur.
-        if (isset($data['equipe_id'])) {
-            $equipe = Equipe::where('user_id', $user->id)
-                ->where('deleted', false)
-                ->where('active', true)
-                ->find($data['equipe_id']);
-
-            if (!$equipe) {
-                return response()->json([
-                    'message' => 'Team not found or inactive.',
-                    'status' => 404,
-                ], 404);
-            }
-        }
 
         if ($request->hasFile('photo')) {
             if ($joueur->photo) {
@@ -280,7 +270,10 @@ class JoueurController extends Controller
     {
         $user = $request->user();
 
-        $joueur = Joueur::where('inserted_by', $user->id)
+        $joueur = Joueur::whereHas('equipe', function ($q) use ($user) {
+            $q->where('user_id', $user->id)
+                ->where('deleted', false);
+        })
             ->where('deleted', false)
             ->find($id);
 

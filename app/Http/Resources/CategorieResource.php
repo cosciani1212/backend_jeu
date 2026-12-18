@@ -14,6 +14,8 @@ class CategorieResource extends JsonResource
             'nom' => $this->nom,
             'description' => $this->description,
             'image' => $this->image,
+            'active' => $this->active,
+            'is_global' => $this->is_global,
 
             'user' => [
                 'id' => $this->user?->id,
