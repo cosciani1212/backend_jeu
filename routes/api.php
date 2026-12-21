@@ -50,6 +50,19 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('me', [AuthController::class, 'me']);
 
+    // TEST DES ROLES
+Route::middleware('role:Structure')->get('/test-structure', function () {
+    return response()->json([
+        'message' => 'Accès autorisé au compte Structure.',
+    ]);
+});
+
+Route::middleware('role:Equipe')->get('/test-equipe', function () {
+    return response()->json([
+        'message' => 'Accès autorisé au compte Equipe.',
+    ]);
+});
+
     // ROLES
     Route::get('roles/search', [RoleController::class, 'search']);
     Route::apiResource('roles', RoleController::class);
