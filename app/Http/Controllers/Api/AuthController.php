@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Structure;
 use App\Models\Equipe;
+use App\Models\Role;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
@@ -91,7 +92,7 @@ class AuthController extends Controller
                     'email' => $request->email,
                     'telephone' => $request->telephone,
                     'password' => $request->password,
-                    'role_id' => null,
+                    'role_id' => Role::where('nom', 'Structure')->firstOrFail()->id,
                 ]);
 
                 // 3. Création de la structure
@@ -178,6 +179,7 @@ class AuthController extends Controller
                     'email' => $request->email,
                     'telephone' => $request->telephone,
                     'password' => $request->password,
+                    'role_id' => Role::where('nom', 'Equipe')->firstOrFail()->id,
                 ]);
 
                 // Gestion du logo facultatif
@@ -310,10 +312,16 @@ class AuthController extends Controller
     }
 
     // UTILISATEUR CONNECTÉ
+
+
     public function me(Request $request)
-    {
-        return response()->json([
-            'user' => $request->user()
-        ], 200);
-    }
+{
+    $user = $request->user()->load('role');
+
+    return response()->json([
+        'user' => $user,
+        'account_type' => strtolower($user->role->nom),
+    ], 200);
+    
+}
 }

@@ -14,8 +14,8 @@ class RoleSeeder extends Seeder
     public function run(): void
     {
         $roles = [
-            'Organisateur',
-            'ResponsableEquipe',
+            'Equipe',
+            'Structure'
         ];
 
         foreach ($roles as $nom) {
